@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    networks:
+      - chat-network
+
+  chat-service:
+    build:
+      context: .
+      dockerfile: chat-service/Dockerfile
+    networks:
+      - chat-network
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    ports:
+      - "8000:8000" # Client sẽ chỉ kết nối vào cổng 8000 của Gateway
+    networks:
+      - chat-network
+    depends_on:
+      - auth-service
+      - chat-service
+
+networks:
+  chat-network:
+    driver: bridge

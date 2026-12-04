@@ -1,0 +1,15 @@
+PowerShell 1: 
+
+docker start tcp-server
+
+docker ps
+
+docker logs -f tcp-server 
+
+PowerShell 2:
+
+cd D:\TCPChat
+
+javac ClientGUI.java
+
+java ClientGUI 

@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  student-app:
+    build: .
+    container_name: student_management_app
+    ports:
+      - "8081:80"
+    restart: always
+    environment:
+      - PORT=80

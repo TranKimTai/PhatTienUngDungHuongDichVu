@@ -1,0 +1,14 @@
+services:
+  udp-server:
+    build: .
+    command: python server.py
+    ports:
+      - "5005:5005/udp"
+    restart: always
+
+  udp-client:
+    build: .
+    command: python client.py
+    depends_on:
+      - udp-server
+    restart: always

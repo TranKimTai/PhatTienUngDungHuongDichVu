@@ -1,0 +1,37 @@
+# ============================================================
+# docker-compose.yml: "bản thiết kế" cho cả hệ thống.
+# Một lệnh `docker compose up --build` sẽ build và chạy 4 container.
+# Docker Compose tự tạo 1 mạng nội bộ chung; các container gọi nhau
+# bằng TÊN SERVICE (vd: http://product-service:3001) nhờ DNS của Docker.
+# ============================================================
+services:
+
+  # ---------- Microservice 1: quản lý sản phẩm ----------
+  product-service:
+    build: ./product-service     # build image từ Dockerfile trong thư mục này
+    restart: unless-stopped      # tự chạy lại nếu container bị crash (trừ khi bạn chủ động stop)
+    # Không có "ports": service này KHÔNG mở ra máy bạn,
+    # chỉ các container trong mạng nội bộ mới gọi được (qua Gateway) -> an toàn hơn.
+
+  # ---------- Microservice 2: quản lý người dùng ----------
+  user-service:
+    build: ./user-service
+    restart: unless-stopped
+
+  # ---------- Microservice 3: xử lý đơn hàng ----------
+  order-service:
+    build: ./order-service
+    restart: unless-stopped
+    depends_on: [product-service, user-service]
+    # depends_on: chỉ quyết định THỨ TỰ KHỞI ĐỘNG (bật product/user trước order).
+    # Nó không bắt buộc 2 service kia phải sống mãi, nên khi bạn `stop`
+    # product-service thì order-service vẫn chạy và chỉ báo lỗi 503 khi gọi sang.
+
+  # ---------- API Gateway: cửa vào duy nhất ----------
+  gateway:
+    image: nginx:alpine          # dùng sẵn image nginx nhẹ, không cần tự build
+    ports: ["8080:80"]           # "cổng máy bạn : cổng trong container" -> mở http://localhost:8080
+    volumes:                     # gắn file từ máy bạn vào trong container
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro   # luật định tuyến /api/... (ro = chỉ đọc)
+      - ./gateway/index.html:/usr/share/nginx/html/index.html:ro # giao diện web
+    depends_on: [order-service]  # bật gateway sau cùng

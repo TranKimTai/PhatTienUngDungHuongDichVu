@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Thông Tin Sinh Viên</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 font-sans min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Tiêu đề ứng dụng -->
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-extrabold text-blue-700 tracking-tight"><i class="fa-solid fa-graduation-cap mr-2"></i> Hệ Thống Quản Lý Sinh Viên</h1>
+            <p class="text-slate-500 mt-1">Nhập liệu, ràng buộc tuổi (≥18), số điện thoại và danh sách lớp học</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Form Nhập/Sửa thông tin -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
+                <h2 id="formTitle" class="text-xl font-bold text-slate-800 mb-5 pb-2 border-b border-slate-100 flex items-center">
+                    <i class="fa-solid fa-user-plus text-blue-600 mr-2"></i> Thêm Sinh Viên Mới
+                </h2>
+                
+                <form id="studentForm" onsubmit="handleSubmit(event)" class="space-y-4">
+                    <input type="hidden" id="studentIndex" value="-1">
+
+                    <!-- Họ và Tên -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Họ và Tên <span class="text-red-500">*</span></label>
+                        <input type="text" id="fullName" required 
+                            class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
+                            placeholder="Nhập họ tên sinh viên...">
+                    </div>
+
+                    <!-- Ngày sinh -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Ngày Sinh <span class="text-red-500">*</span></label>
+                        <input type="date" id="dob" required 
+                            class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition">
+                        <p id="dobError" class="text-red-500 text-xs mt-1 hidden"></p>
+                    </div>
+
+                    <!-- Giới tính -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Giới Tính <span class="text-red-500">*</span></label>
+                        <div class="flex gap-6 mt-2">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="gender" value="Nam" checked class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                                <span class="ml-2 text-sm text-slate-700">Nam</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="gender" value="Nữ" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                                <span class="ml-2 text-sm text-slate-700">Nữ</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Lớp học -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Chọn Lớp <span class="text-red-500">*</span></label>
+                        <select id="className" required 
+                            class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition bg-white">
+                            <option value="">-- Chọn lớp học --</option>
+                            <option value="DA23TTA">DA23TTA</option>
+                            <option value="DA23TTB">DA23TTB</option>
+                            <option value="DA23TTC">DA23TTC</option>
+                            <option value="DA23TTD">DA23TTD</option>
+                            <option value="DA24TTA">DA24TTA</option>
+                            <option value="DA24TTB">DA24TTB</option>
+                            <option value="DA25TTA">DA25TTA</option>
+                            <option value="DA25TTB">DA25TTB</option>
+                            <option value="DA26TTA">DA26TTA</option>
+                        </select>
+                    </div>
+
+                    <!-- Số điện thoại -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Số Điện Thoại <span class="text-red-500">*</span></label>
+                        <input type="text" id="phone" required 
+                            class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
+                            placeholder="Nhập 10 chữ số...">
+                        <p id="phoneError" class="text-red-500 text-xs mt-1 hidden"></p>
+                    </div>
+
+                    <!-- Các nút thao tác -->
+                    <div class="flex gap-3 pt-2">
+                        <button type="submit" id="btnSubmit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg shadow-sm transition text-sm flex items-center justify-center">
+                            <i class="fa-solid fa-plus mr-1.5"></i> Thêm Mới
+                        </button>
+                        <button type="button" onclick="resetForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-2.5 px-4 rounded-lg transition text-sm flex items-center justify-center">
+                            <i class="fa-solid fa-rotate-right mr-1.5"></i> Làm Mới
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Bảng hiển thị thông tin -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 pb-2 border-b border-slate-100 gap-3">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center">
+                        <i class="fa-solid fa-table-list text-blue-600 mr-2"></i> Danh Sách Sinh Viên
+                    </h2>
+                    <div class="w-full sm:w-64">
+                        <input type="text" id="searchInput" oninput="renderTable()" placeholder="Tìm kiếm sinh viên..." 
+                            class="w-full px-3.5 py-1.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto flex-1">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase font-semibold">
+                                <th class="p-3 rounded-l-lg">STT</th>
+                                <th class="p-3">Họ và Tên</th>
+                                <th class="p-3">Ngày Sinh</th>
+                                <th class="p-3">Giới Tính</th>
+                                <th class="p-3">Lớp</th>
+                                <th class="p-3">Số Điện Thoại</th>
+                                <th class="p-3 text-center rounded-r-lg">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody" class="text-sm divide-y divide-slate-100">
+                            <!-- Dữ liệu render bằng JavaScript -->
+                        </tbody>
+                    </table>
+                    <div id="emptyState" class="text-center py-12 text-slate-400 hidden">
+                        <i class="fa-solid fa-folder-open text-4xl mb-2"></i>
+                        <p>Chưa có thông tin sinh viên nào được thêm.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Xử lý Logic -->
+    <script>
+        // Mảng lưu danh sách sinh viên
+        let students = JSON.parse(localStorage.getItem('students_data')) || [];
+
+        // Load dữ liệu khi mở trang
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTable();
+        });
+
+        // Hàm kiểm tra đủ 18 tuổi
+        function checkAge(dobString) {
+            const dob = new Date(dobString);
+            const today = new Date();
+            
+            let age = today.getFullYear() - dob.getFullYear();
+            const monthDiff = today.getMonth() - dob.getMonth();
+            
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+                age--;
+            }
+            return age >= 18;
+        }
+
+        // Hàm xử lý Thêm / Cập nhật
+        function handleSubmit(event) {
+            event.preventDefault();
+            
+            const fullName = document.getElementById('fullName').value.trim();
+            const dob = document.getElementById('dob').value;
+            const gender = document.querySelector('input[name="gender"]:checked').value;
+            const className = document.getElementById('className').value;
+            const phone = document.getElementById('phone').value.trim();
+            const index = document.getElementById('studentIndex').value;
+
+            // 1. Ràng buộc ngày sinh (Phải đủ 18 tuổi)
+            const dobError = document.getElementById('dobError');
+            if (!checkAge(dob)) {
+                dobError.textContent = "Ngày sinh không hợp lệ: Sinh viên bắt buộc phải đủ 18 tuổi trở lên!";
+                dobError.classList.remove('hidden');
+                return;
+            } else {
+                dobError.classList.add('hidden');
+            }
+
+            // 2. Ràng buộc số điện thoại chi tiết (Dưới 10 số, quá 10 số hoặc chứa kí tự lạ)
+            const phoneError = document.getElementById('phoneError');
+            const phoneRegex = /^[0-9]+$/;
+
+            if (!phoneRegex.test(phone)) {
+                phoneError.textContent = "Số điện thoại không được chứa chữ cái hoặc ký tự đặc biệt!";
+                phoneError.classList.remove('hidden');
+                return;
+            } else if (phone.length < 10) {
+                phoneError.textContent = "Số điện thoại phải đủ 10 số (hiện tại chưa đủ)!";
+                phoneError.classList.remove('hidden');
+                return;
+            } else if (phone.length > 10) {
+                phoneError.textContent = "Số điện thoại vượt quá 10 số, vui lòng kiểm tra lại!";
+                phoneError.classList.remove('hidden');
+                return;
+            } else {
+                phoneError.classList.add('hidden');
+            }
+
+            const studentObj = { fullName, dob, gender, className, phone };
+
+            if (index === "-1") {
+                // Thêm mới
+                students.push(studentObj);
+            } else {
+                // Cập nhật
+                students[index] = studentObj;
+            }
+
+            // Lưu vào localStorage và làm mới form
+            saveAndRefresh();
+        }
+
+        // Hàm hiển thị danh sách lên bảng
+        function renderTable() {
+            const tbody = document.getElementById('studentTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const keyword = document.getElementById('searchInput').value.toLowerCase();
+            
+            tbody.innerHTML = '';
+
+            const filteredStudents = students.filter(s => 
+                s.fullName.toLowerCase().includes(keyword) || 
+                s.className.toLowerCase().includes(keyword) || 
+                s.phone.includes(keyword)
+            );
+
+            if (filteredStudents.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filteredStudents.forEach((student, originalIndex) => {
+                const actualIndex = students.indexOf(student);
+                
+                const parts = student.dob.split('-');
+                const formattedDob = `${parts[2]}/${parts[1]}/${parts[0]}`;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="p-3 text-slate-500">${actualIndex + 1}</td>
+                    <td class="p-3 font-medium text-slate-800">${student.fullName}</td>
+                    <td class="p-3 text-slate-600">${formattedDob}</td>
+                    <td class="p-3 text-slate-600">${student.gender}</td>
+                    <td class="p-3"><span class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md text-xs font-semibold">${student.className}</span></td>
+                    <td class="p-3 text-slate-600">${student.phone}</td>
+                    <td class="p-3 text-center space-x-2">
+                        <button onclick="editStudent(${actualIndex})" class="text-amber-500 hover:text-amber-600 p-1 transition" title="Chỉnh sửa">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteStudent(${actualIndex})" class="text-red-500 hover:text-red-600 p-1 transition" title="Xóa">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Chỉnh sửa sinh viên (Load dữ liệu lên form)
+        function editStudent(index) {
+            const student = students[index];
+            document.getElementById('fullName').value = student.fullName;
+            document.getElementById('dob').value = student.dob;
+            document.querySelector(`input[name="gender"][value="${student.gender}"]`).checked = true;
+            document.getElementById('className').value = student.className;
+            document.getElementById('phone').value = student.phone;
+            document.getElementById('studentIndex').value = index;
+
+            document.getElementById('formTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-500 mr-2"></i> Chỉnh Sửa Sinh Viên`;
+            document.getElementById('btnSubmit').innerHTML = `<i class="fa-solid fa-floppy-disk mr-1.5"></i> Cập Nhật`;
+            document.getElementById('btnSubmit').className = "flex-1 bg-amber-500 hover:bg-amber-600 text-white font-medium py-2.5 px-4 rounded-lg shadow-sm transition text-sm flex items-center justify-center";
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Xóa sinh viên
+        function deleteStudent(index) {
+            if (confirm("Bạn có chắc chắn muốn xóa sinh viên này không?")) {
+                students.splice(index, 1);
+                saveAndRefresh();
+            }
+        }
+
+        // Làm mới form về trạng thái Thêm mới ban đầu
+        function resetForm() {
+            document.getElementById('studentForm').reset();
+            document.getElementById('studentIndex').value = "-1";
+            document.getElementById('dobError').classList.add('hidden');
+            document.getElementById('phoneError').classList.add('hidden');
+            
+            document.getElementById('formTitle').innerHTML = `<i class="fa-solid fa-user-plus text-blue-600 mr-2"></i> Thêm Sinh Viên Mới`;
+            document.getElementById('btnSubmit').innerHTML = `<i class="fa-solid fa-plus mr-1.5"></i> Thêm Mới`;
+            document.getElementById('btnSubmit').className = "flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg shadow-sm transition text-sm flex items-center justify-center";
+        }
+
+        // Lưu vào LocalStorage và cập nhật lại giao diện bảng
+        function saveAndRefresh() {
+            localStorage.setItem('students_data', JSON.stringify(students));
+            renderTable();
+            resetForm();
+        }
+    </script>
+</body>
+</html>

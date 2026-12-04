@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MicroShop – Demo Microservice</title>
+<style>
+/* ----- Màu sắc dùng chung (biến CSS) ----- */
+:root{--bg:#f3f6f4;--ink:#13261f;--card:#fff;--line:#d5dfd9;--g:#1f7a5a;--r:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:28px 6vw 8px}
+h1{margin:0;font-size:2rem;letter-spacing:-.5px}
+header p{margin:4px 0 0;color:#4d625a}
+/* Lưới tự chia cột, tự xuống dòng khi màn hình hẹp */
+main{display:grid;gap:18px;padding:18px 6vw 40px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+h2{margin:0 0 12px;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center}
+/* Nhãn trạng thái: xám = đang kiểm tra, xanh = UP, đỏ = DOWN */
+.badge{font-size:.78rem;padding:2px 10px;border-radius:99px;color:#fff;background:#999}
+.up{background:var(--g)}.down{background:var(--r)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+small{color:#5d726a}
+select,input,button{font:inherit;padding:8px;border-radius:6px;border:1px solid var(--line);width:100%;margin-bottom:8px}
+button{background:var(--g);color:#fff;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#msg{margin:8px 0 0;font-weight:600}
+.err{color:var(--r)}.ok{color:var(--g)}
+.fmsg{font-weight:600;min-height:1.4em}
+.wide{grid-column:1/-1}
+</style></head><body>
+<header><h1>MicroShop</h1>
+<p>Demo kiến trúc Microservice: Gateway → Product / User / Order service (mỗi service chạy trong một container riêng)</p></header>
+<main>
+
+<!-- Khung 1: Product Service. Badge #s-p hiện UP/DOWN của service này -->
+<section><h2>Product Service <span class="badge" id="s-p">...</span></h2>
+<div id="products"></div>
+<input id="pname" placeholder="Tên linh kiện"><input id="pprice" type="number" min="1" placeholder="Giá (₫)"><input id="pstock" type="number" min="0" placeholder="Số lượng tồn">
+<button id="addP">Thêm linh kiện</button><div id="pmsg" class="fmsg"></div></section>
+
+<!-- Khung 2: User Service -->
+<section><h2>User Service <span class="badge" id="s-u">...</span></h2>
+<div id="users"></div>
+<input id="uname" placeholder="Họ tên"><input id="uemail" type="email" placeholder="Email">
+<button id="addU">Thêm người dùng</button><div id="umsg" class="fmsg"></div></section>
+
+<!-- Khung 3: Order Service (form đặt hàng) -->
+<section><h2>Đặt hàng (Order Service) <span class="badge" id="s-o">...</span></h2>
+<select id="user"></select><select id="product"></select>
+<input id="qty" type="number" min="1" value="1" aria-label="Số lượng">
+<button id="buy">Tạo đơn hàng</button><div id="msg"></div></section>
+
+<!-- Khung 4: danh sách đơn hàng (chiếm cả hàng) -->
+<section class="wide"><h2>Danh sách đơn hàng</h2><div id="orders"></div></section>
+</main>
+
+<script>
+// Viết tắt: $('abc') = document.getElementById('abc'); vnd() định dạng tiền kiểu Việt Nam.
+const $=id=>document.getElementById(id), vnd=n=>n.toLocaleString('vi-VN')+' ₫';
+
+// Gọi GET qua Gateway và cập nhật badge: gọi được -> UP, lỗi -> DOWN.
+// Đây là cách giao diện "biết" service nào đang sống.
+async function get(path,badge){
+  try{
+    const r=await fetch(path);
+    if(!r.ok)throw 0;                       // 502/503... coi như service chết
+    $(badge).textContent='UP';$(badge).className='badge up';
+    return await r.json();
+  }catch{
+    $(badge).textContent='DOWN';$(badge).className='badge down';
+    return null;                            // null = service không phản hồi
+  }
+}
+
+// Tải lại toàn bộ dữ liệu. 3 service được gọi SONG SONG và ĐỘC LẬP:
+// service nào chết chỉ làm khung của nó báo lỗi, các khung khác vẫn hiển thị bình thường.
+async function load(){
+  const [p,u,o]=await Promise.all([get('/api/products','s-p'),get('/api/users','s-u'),get('/api/orders','s-o')]);
+
+  // Vẽ danh sách sản phẩm / người dùng (hoặc báo "không phản hồi" nếu service chết).
+  $('products').innerHTML=p?p.map(x=>`<div class="row"><span>${x.name}<br><small>Còn ${x.stock}</small></span><b>${vnd(x.price)}</b></div>`).join(''):'<small>Service không phản hồi</small>';
+  $('users').innerHTML=u?u.map(x=>`<div class="row"><span>${x.name}<br><small>${x.email}</small></span></div>`).join(''):'<small>Service không phản hồi</small>';
+
+  // Cập nhật 2 ô chọn trong form đặt hàng, GIỮ lại lựa chọn hiện tại của bạn.
+  if(p){const v=$('product').value;$('product').innerHTML=p.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');$('product').value=v||p[0].id}
+  if(u){const v=$('user').value;$('user').innerHTML=u.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');$('user').value=v||u[0].id}
+
+  // Vẽ danh sách đơn hàng.
+  $('orders').innerHTML=o&&o.length?o.map(x=>`<div class="row"><span>#${x.id} – ${x.user} mua ${x.qty} × ${x.product}</span><b>${vnd(x.total)}</b></div>`).join(''):'<small>Chưa có đơn hàng nào.</small>';
+}
+
+// Bấm "Tạo đơn hàng": gửi POST /api/orders -> Gateway -> order-service -> (user-service + product-service).
+$('buy').onclick=async()=>{
+  const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({userId:+$('user').value,productId:+$('product').value,qty:+$('qty').value})}).catch(()=>null);
+  const d=r?await r.json().catch(()=>({})):{error:'Order service không phản hồi'};
+  $('msg').className=r&&r.ok?'ok':'err';
+  $('msg').textContent=r&&r.ok?`Đã tạo đơn #${d.id}`:(d.error||'Lỗi không xác định');
+  load();                                   // tải lại để thấy tồn kho giảm và đơn mới
+};
+
+// Hàm dùng chung cho 2 nút "Thêm": gửi POST, hiện thông báo xanh/đỏ, rồi tải lại.
+async function add(url,body,msgId,okText){
+  const m=$(msgId);
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>null);
+  const d=r?await r.json().catch(()=>({})):{};
+  const ok=r&&r.ok;
+  m.className='fmsg '+(ok?'ok':'err');
+  m.textContent=ok?okText:(d.error||(r&&r.status>=500?'Service không hoạt động, không thể thực hiện':'Service không phản hồi'));
+  load();
+}
+// Nút thêm linh kiện -> chỉ cần product-service sống.
+$('addP').onclick=()=>add('/api/products',{name:$('pname').value,price:$('pprice').value,stock:$('pstock').value},'pmsg','Đã thêm linh kiện');
+// Nút thêm người dùng -> chỉ cần user-service sống.
+$('addU').onclick=()=>add('/api/users',{name:$('uname').value,email:$('uemail').value},'umsg','Đã thêm người dùng');
+
+load();                                     // tải dữ liệu lần đầu khi mở trang
+setInterval(load,4000);                     // tự làm mới mỗi 4 giây -> thấy badge đổi UP/DOWN ngay khi bạn stop/start container
+</script></body></html>
