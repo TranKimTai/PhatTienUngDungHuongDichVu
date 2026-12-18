@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Tài Liệu - ReactJS + RESTful API</title>
+  <!-- ReactJS 18 & Babel (chạy trực tiếp trên XAMPP không cần cài Node.js) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f1f5f9; color: #0f172a; }
+    .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    h1 { margin: 0 0 6px; font-size: 24px; text-align: center; }
+    .sub { text-align: center; color: #64748b; margin-bottom: 20px; font-size: 14px; }
+    .search-bar { display: flex; gap: 8px; margin-bottom: 18px; }
+    .search-bar input { flex: 1; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #f8fafc; padding: 16px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 18px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 13px; font-weight: bold; color: #334155; }
+    .field input { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    .field input[readonly] { background: #e2e8f0; cursor: not-allowed; }
+    .notice { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+    .notice.ok { background: #dcfce7; color: #166534; }
+    .notice.err { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+    th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; font-size: 14px; }
+    th { background: #2563eb; color: #fff; }
+    tr:nth-child(even) { background: #f8fafc; }
+    button { padding: 9px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-warn { background: #f59e0b; color: #fff; margin-right: 6px; padding: 6px 10px; }
+    .btn-danger { background: #dc2626; color: #fff; padding: 6px 10px; }
+    .btn-gray { background: #64748b; color: #fff; }
+    .bottom-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const API_URL = "./api/tailieu.php";
+
+    function App() {
+      const [list, setList] = useState([]);
+      const [searchTen, setSearchTen] = useState("");
+      const [isEditing, setIsEditing] = useState(false);
+      const [notice, setNotice] = useState({ text: "", isErr: false });
+      const [form, setForm] = useState({
+        Ma_TL: "",
+        Ten_TL: "",
+        Ngay_XB: "",
+        Tac_Gia: "",
+        Gia: ""
+      });
+
+      const showMsg = (text, isErr = false) => setNotice({ text, isErr });
+
+      // 1. Tìm hết (GET)
+      const timHet = async () => {
+        setSearchTen("");
+        try {
+          const res = await fetch(API_URL);
+          const data = await res.json();
+          setList(Array.isArray(data) ? data : []);
+        } catch (err) {
+          showMsg("Lỗi kết nối API: " + err.message, true);
+        }
+      };
+
+      // 2. Tìm kiếm theo tên (GET ?ten=...)
+      const timKiem = async () => {
+        try {
+          const res = await fetch(`${API_URL}?ten=${encodeURIComponent(searchTen.trim())}`);
+          const data = await res.json();
+          setList(Array.isArray(data) ? data : []);
+        } catch (err) {
+          showMsg("Lỗi kết nối API: " + err.message, true);
+        }
+      };
+
+      useEffect(() => {
+        timHet();
+      }, []);
+
+      const handleChange = (e) => {
+        setForm({ ...form, [e.target.name]: e.target.value });
+      };
+
+      const resetForm = () => {
+        setForm({ Ma_TL: "", Ten_TL: "", Ngay_XB: "", Tac_Gia: "", Gia: "" });
+        setIsEditing(false);
+      };
+
+      const chonSua = (item) => {
+        setForm({
+          Ma_TL: item.Ma_TL,
+          Ten_TL: item.Ten_TL,
+          Ngay_XB: item.Ngay_XB,
+          Tac_Gia: item.Tac_Gia,
+          Gia: String(item.Gia)
+        });
+        setIsEditing(true);
+        showMsg(`Đang sửa tài liệu ${item.Ma_TL}. Chỉnh xong bấm "Lưu Sửa".`);
+      };
+
+      // 3. Thêm mới (POST)
+      const themTaiLieu = async () => {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...form, Gia: Number(form.Gia) })
+        });
+        const data = await res.json();
+        showMsg(data.message || (res.ok ? "Thêm thành công" : "Thêm thất bại"), !res.ok);
+        if (res.ok) {
+          resetForm();
+          timHet();
+        }
+      };
+
+      // 4. Lưu Sửa (PUT)
+      const suaTaiLieu = async () => {
+        if (!form.Ma_TL.trim()) {
+          showMsg("Vui lòng chọn tài liệu cần sửa từ bảng!", true);
+          return;
+        }
+        const res = await fetch(`${API_URL}?ma_tl=${encodeURIComponent(form.Ma_TL)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...form, Gia: Number(form.Gia) })
+        });
+        const data = await res.json();
+        showMsg(data.message || (res.ok ? "Cập nhật thành công" : "Cập nhật thất bại"), !res.ok);
+        if (res.ok) {
+          resetForm();
+          timHet();
+        }
+      };
+
+      // 5. Xóa (DELETE)
+      const xoaTaiLieu = async (ma_tl) => {
+        if (!window.confirm(`Bạn có chắc muốn xóa tài liệu ${ma_tl}?`)) return;
+        const res = await fetch(`${API_URL}?ma_tl=${encodeURIComponent(ma_tl)}`, {
+          method: "DELETE"
+        });
+        const data = await res.json();
+        showMsg(data.message || (res.ok ? "Xóa thành công" : "Xóa thất bại"), !res.ok);
+        if (res.ok) {
+          if (form.Ma_TL === ma_tl) resetForm();
+          timHet();
+        }
+      };
+
+      return (
+        <div className="container">
+          <h1>QUẢN LÝ TÀI LIỆU</h1>
+          <div className="sub">Frontend ReactJS (SPA) ↔ Backend RESTful API (PHP & MySQL)</div>
+
+          {/* Tìm kiếm theo tên & Tìm hết */}
+          <div className="search-bar">
+            <input
+              type="text"
+              placeholder="Nhập tên tài liệu cần tìm..."
+              value={searchTen}
+              onChange={(e) => setSearchTen(e.target.value)}
+            />
+            <button className="btn-primary" onClick={timKiem}>Tìm kiếm</button>
+            <button className="btn-gray" onClick={timHet}>Tìm hết</button>
+          </div>
+
+          {notice.text && (
+            <div className={`notice ${notice.isErr ? "err" : "ok"}`}>{notice.text}</div>
+          )}
+
+          {/* Form nhập 5 trường */}
+          <div className="form-grid">
+            <div className="field">
+              <label>Ma_TL</label>
+              <input name="Ma_TL" value={form.Ma_TL} onChange={handleChange} readOnly={isEditing} placeholder="VD: TL04" />
+            </div>
+            <div className="field">
+              <label>Ten_TL</label>
+              <input name="Ten_TL" value={form.Ten_TL} onChange={handleChange} placeholder="Nhập tên tài liệu" />
+            </div>
+            <div className="field">
+              <label>Ngay_XB</label>
+              <input type="date" name="Ngay_XB" value={form.Ngay_XB} onChange={handleChange} />
+            </div>
+            <div className="field">
+              <label>Tac_Gia</label>
+              <input name="Tac_Gia" value={form.Tac_Gia} onChange={handleChange} placeholder="Nhập tên tác giả" />
+            </div>
+            <div className="field">
+              <label>Gia (VNĐ)</label>
+              <input type="number" min="0" name="Gia" value={form.Gia} onChange={handleChange} placeholder="VD: 150000" />
+            </div>
+          </div>
+
+          {/* Bảng dữ liệu có nút Xóa */}
+          <table>
+            <thead>
+              <tr>
+                <th>Ma_TL</th>
+                <th>Ten_TL</th>
+                <th>Ngay_XB</th>
+                <th>Tac_Gia</th>
+                <th>Gia</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length === 0 ? (
+                <tr><td colSpan="6" style={{ textAlign: "center" }}>Chưa có tài liệu nào.</td></tr>
+              ) : (
+                list.map((item) => (
+                  <tr key={item.Ma_TL}>
+                    <td><strong>{item.Ma_TL}</strong></td>
+                    <td>{item.Ten_TL}</td>
+                    <td>{item.Ngay_XB}</td>
+                    <td>{item.Tac_Gia}</td>
+                    <td>{Number(item.Gia).toLocaleString("vi-VN")} đ</td>
+                    <td>
+                      <button className="btn-warn" onClick={() => chonSua(item)}>Sửa</button>
+                      <button className="btn-danger" onClick={() => xoaTaiLieu(item.Ma_TL)}>Xóa</button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+
+          {/* Nút Thêm nằm dưới cùng */}
+          <div className="bottom-actions">
+            {isEditing && <button className="btn-gray" onClick={resetForm}>Hủy sửa</button>}
+            <button className="btn-primary" onClick={suaTaiLieu}>Lưu Sửa</button>
+            <button className="btn-success" onClick={themTaiLieu}>Thêm</button>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

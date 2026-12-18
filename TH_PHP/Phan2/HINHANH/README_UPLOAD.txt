@@ -1,0 +1,1 @@
+Ảnh mẫu; ảnh thành viên được tải lên cùng thư mục trên Windows. Giữ đường dẫn hinhanh/ trong CSDL.

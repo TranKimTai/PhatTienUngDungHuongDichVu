@@ -1,0 +1,5 @@
+<?php
+require_once __DIR__.'/../../app/core/bootstrap.php';require_admin();$user=(string)($_POST['user']??($_GET['user']??''));
+if($_SERVER['REQUEST_METHOD']==='POST'){check_csrf();$stmt=$kn->prepare('DELETE FROM nguoi_dung WHERE username=?');$stmt->bind_param('s',$user);$stmt->execute();flash('Đã xóa tài khoản '. $user);go('quantri.php');}
+$stmt=$kn->prepare('SELECT username,hoten FROM nguoi_dung WHERE username=?');$stmt->bind_param('s',$user);$stmt->execute();$u=$stmt->get_result()->fetch_assoc();if(!$u)go('quantri.php');$pageTitle='Xác nhận xóa người dùng';render_header();?>
+<section class="panel"><h2>Xóa tài khoản?</h2><p>Bạn chuẩn bị xóa <strong><?=h($u['hoten'])?></strong> (@<?=h($u['username'])?>). Hành động không thể hoàn tác.</p><form method="post" class="form-actions"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="user" value="<?=h($u['username'])?>"><button class="btn danger" type="submit">Xác nhận xóa</button><a href="<?=h(APP_BASE_URL)?>admin/quantri.php" class="btn ghost">Hủy bỏ</a></form></section><?php render_footer();?>
